@@ -19,6 +19,7 @@
     "migrate:admin-commands": "node scripts/migrate-admin-commands.mjs",
     "migrate:record-activity": "node scripts/migrate-record-activity.mjs",
     "migrate:staff-access": "node scripts/migrate-staff-access.mjs",
+    "migrate:staff-ai-workflow": "node scripts/migrate-staff-ai-workflow.mjs",
     "migrate:crm": "node scripts/migrate-crm.mjs",
     "migrate:marketing-finance": "node scripts/migrate-marketing-finance.mjs",
     "migrate:fulfillment": "node scripts/migrate-fulfillment.mjs",
