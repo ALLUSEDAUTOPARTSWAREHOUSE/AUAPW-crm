@@ -21,6 +21,7 @@ export const ENV_CHECKLIST = [
   { name: "JUSTCALL_AI_LINE", purpose: "Number the AI assistant texts you from" },
   { name: "JUSTCALL_ALERT_TO", purpose: "Numbers that receive reports, comma separated" },
   { name: "RESEND_API_KEY", purpose: "Sends staff email" },
+  { name: "EMAIL_FROM or RESEND_EMAIL_DOMAIN", anyOf: ["EMAIL_FROM", "RESEND_EMAIL_DOMAIN"], purpose: "Sender address on a domain you have verified in Resend. Without it, mail is sent from Resend's test address and only reaches your own inbox" },
   { name: "CRON_SECRET", purpose: "Protects the scheduled alert job" },
 ] as const
 
@@ -31,7 +32,10 @@ export async function readSetupStatus(env: Record<string, string | undefined> = 
     const rows = (await pool.query("SELECT t AS name, to_regclass('public.' || t) IS NOT NULL AS present FROM unnest($1::text[]) AS t", [tables as unknown as string[]])).rows as { name: string; present: boolean }[]
     return { id, label, ready: rows.every(row => row.present), missing: rows.filter(row => !row.present).map(row => row.name) }
   }))
-  const envs = ENV_CHECKLIST.map(item => ({ name: item.name, purpose: item.purpose, set: Boolean(env[item.name]?.trim()) }))
+  const envs = ENV_CHECKLIST.map(item => {
+    const names: readonly string[] = "anyOf" in item ? item.anyOf : [item.name]
+    return { name: item.name, purpose: item.purpose, set: names.some(name => Boolean(env[name]?.trim())) }
+  })
   return { steps, envs }
 }
 

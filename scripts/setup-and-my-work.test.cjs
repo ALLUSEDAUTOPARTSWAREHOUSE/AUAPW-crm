@@ -31,7 +31,8 @@ test('setup page is admin-only, only runs known steps, and shows env names but n
   const page = readFileSync('app/admin/setup/page.tsx', 'utf8')
   assert.match(page, /if \(!\(await getAdminSession\(\)\)\) redirect/)
   const lib = readFileSync('lib/integration-setup.ts', 'utf8')
-  assert.match(lib, /Boolean\(env\[item\.name\]\?\.trim\(\)\)/)
+  assert.match(lib, /Boolean\(env\[name\]\?\.trim\(\)\)/)
+  assert.match(lib, /anyOf: \["EMAIL_FROM", "RESEND_EMAIL_DOMAIN"\]/)
   assert.doesNotMatch(page, /process\.env/)
 })
 
