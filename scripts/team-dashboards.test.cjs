@@ -26,9 +26,10 @@ test('limited members belong to their team; all-access managers are listed separ
   assert.deepEqual(g.team.map(x => x.id), ['1']); assert.deepEqual(g.managers.map(x => x.id), ['3'])
   assert.equal(p.accessBadge('all'), 'All access'); assert.equal(p.accessBadge('limited'), 'Limited access')
 })
-test('page is admin-only, read-only and linked from the sidebar', () => {
-  const page = readFileSync('app/admin/teams/page.tsx', 'utf8')
-  assert.match(page, /if \(!admin\) redirect\("\/admin\/login"\)/)
+test('the admin team dashboards page and its menu links are gone; the read-only data code stays for My work', () => {
+  const { existsSync } = require('node:fs')
+  assert.equal(existsSync('app/admin/teams/page.tsx'), false)
+  assert.doesNotMatch(readFileSync('components/admin/admin-sidebar.tsx', 'utf8'), /\/admin\/teams/)
+  assert.doesNotMatch(readFileSync('components/admin/admin-nav.tsx', 'utf8'), /\/admin\/teams/)
   assert.doesNotMatch(readFileSync('lib/team-dashboards.ts', 'utf8'), /INSERT|UPDATE|DELETE/)
-  assert.match(readFileSync('components/admin/admin-sidebar.tsx', 'utf8'), /\/admin\/teams/)
 })

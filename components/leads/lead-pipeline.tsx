@@ -76,7 +76,8 @@ function LeadCard({ lead, page, view, now, number }: { lead: PipelineLead; page:
       {lead.stage === "lost" && lead.lostReason ? <p className="text-xs text-muted-foreground">Lost: {lead.lostReason}</p> : null}
       <TagForm lead={lead} page={page} view={view} />
       <StageForm lead={lead} page={page} view={view} />
-      {page === "/admin/leads" ? <Link href={`/admin/quotes?recordId=${lead.id}`} className="text-xs font-semibold text-primary hover:underline">Open full lead</Link> : null}
+      <Link href={`${page}/${lead.id}`} className="block text-xs font-semibold text-primary hover:underline">Open lead page: details, calls, texts and emails</Link>
+      {page === "/admin/leads" ? <Link href={`/admin/quotes?recordId=${lead.id}`} className="text-xs font-semibold text-primary hover:underline">Edit quote</Link> : null}
       <a href="https://www.car-part.com/" target="_blank" rel="noopener noreferrer" className="block text-xs font-semibold text-primary hover:underline">Search yards on car-part.com (opens the site)</a>
       {page === "/admin/leads" && number && lead.amount && lead.stage !== "lost" ? <form action={makeOrderFromLead}>
         <input type="hidden" name="id" value={lead.id} /><input type="hidden" name="view" value={view} />

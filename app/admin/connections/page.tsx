@@ -45,7 +45,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="required" defaultChecked={approval?.required ?? false} disabled={!approval?.available} /> On</label>
           <button type="submit" disabled={!approval?.available} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Save</button>
         </form>
-        <p className="text-sm text-muted-foreground">More: <Link href="/admin/work-routing" className="font-semibold text-primary hover:underline">availability and assignments</Link> · <Link href="/admin/team" className="font-semibold text-primary hover:underline">who has limited or full access</Link> · <Link href="/admin/teams" className="font-semibold text-primary hover:underline">team dashboards</Link></p>
+        <p className="text-sm text-muted-foreground">More: <Link href="/admin/work-routing" className="font-semibold text-primary hover:underline">availability and assignments</Link> · <Link href="/admin/team" className="font-semibold text-primary hover:underline">who has limited or full access</Link></p>
       </section>
 
       <section aria-label="Connected services" className="space-y-3">
