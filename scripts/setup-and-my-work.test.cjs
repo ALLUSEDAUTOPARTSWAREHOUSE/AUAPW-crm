@@ -14,7 +14,7 @@ const overview = load('lib/staff-overview.ts', { 'server-only': {}, '@/lib/db': 
 
 test('sales users get the Sales Dialer, developers do not get orders', () => {
   const sales = overview.staffLinks('sales_agent', '/staff/sales').map(l => l.href)
-  assert.deepEqual(sales, ['/staff/sales', '/staff/dialer', '/staff/operations', '/staff/catalog', '/staff/knowledge'])
+  assert.deepEqual(sales, ['/staff/sales', '/staff/leads', '/staff/dialer', '/staff/operations', '/staff/catalog', '/staff/knowledge'])
   const dev = overview.staffLinks('developer_team', '/staff/developer').map(l => l.href)
   assert.ok(!dev.includes('/staff/operations') && !dev.includes('/staff/dialer'))
   assert.ok(!sales.some(h => h.startsWith('/admin')))
@@ -37,11 +37,11 @@ test('setup page is admin-only, only runs known steps, and shows env names but n
 })
 
 test('setup SQL is additive only and is shipped with the deployment', () => {
-  for (const file of ['scripts/justcall.sql', 'scripts/lead-approval.sql']) {
+  for (const file of ['scripts/justcall.sql', 'scripts/lead-approval.sql', 'scripts/lead-pipeline.sql']) {
     const sql = readFileSync(file, 'utf8')
     assert.doesNotMatch(sql, /\b(drop|truncate|delete\s+from)\b/i)
   }
-  assert.match(readFileSync('next.config.ts', 'utf8'), /"\/admin\/setup": \["\.\/scripts\/justcall\.sql", "\.\/scripts\/lead-approval\.sql"\]/)
+  assert.match(readFileSync('next.config.ts', 'utf8'), /"\/admin\/setup": \["\.\/scripts\/justcall\.sql", "\.\/scripts\/lead-approval\.sql", "\.\/scripts\/lead-pipeline\.sql"\]/)
 })
 
 test('limited users land on My work from the nav and the page rejects full-access sessions', () => {

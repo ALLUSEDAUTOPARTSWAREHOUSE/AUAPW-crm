@@ -7,6 +7,7 @@ export type StaffLink = { href: string; label: string; note: string }
 /** Returns the tools a limited user with `role` may open, starting with `home`. Pure so the page and its test agree: no database, no session. */
 export function staffLinks(role: StaffDepartmentRole, home: string): StaffLink[] {
   const links: StaffLink[] = [{ href: home, label: "My workspace", note: "Everything assigned to you" }]
+  if (role === "sales_agent") links.push({ href: "/staff/leads", label: "My leads", note: "Board of your leads: stages, tags and follow-ups" })
   if (role === "sales_agent") links.push({ href: "/staff/dialer", label: "Sales Dialer", note: "Call and text your assigned customers" })
   if (role !== "developer_team") links.push({ href: "/staff/operations", label: "My orders, buying & cases", note: "Orders and cases assigned to you" })
   links.push({ href: "/staff/catalog", label: "Brand catalog", note: "Look up parts by brand" })

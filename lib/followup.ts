@@ -503,6 +503,10 @@ export async function updateQuoteLead(
     )
     if (!updated.rows[0]) throw new FollowupSaveError("The quote request could not be saved. Refresh the record before trying again.", 409, "FOLLOWUP_NOT_SAVED")
     await writeSavedAction(client, actor, "quote", String(id), patch.status)
+    // A status change here ends any finer pipeline stage saved for the old status (when the pipeline tables exist).
+    if (previous.status !== patch.status && (await client.query("SELECT to_regclass('public.lead_pipeline') IS NOT NULL AS ok")).rows[0]?.ok) {
+      await client.query("UPDATE public.lead_pipeline SET substage = NULL, lost_reason = CASE WHEN $2 = 'lost' THEN lost_reason ELSE NULL END, updated_at = now() WHERE lead_id = $1", [String(id), patch.status])
+    }
     return { previousStatus: String(previous.status), status: patch.status, statusChanged: previous.status !== patch.status }
   })
 }

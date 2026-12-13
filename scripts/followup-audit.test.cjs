@@ -28,6 +28,7 @@ function fixture() {
     // PostgreSQL row-lock, timestamp and JSON-append syntax for SQLite fixtures.
     const sqlite = sql.replace(/public\./g, '').replace(/ FOR UPDATE/g, '')
       .replace(/coalesce\(status_history, '\[\]'::jsonb\) \|\| jsonb_build_array\(\$5::jsonb\)/g, "json_insert(coalesce(status_history, '[]'), '$[#]', json($5))")
+      .replace(/to_regclass\('(\w+)'\) IS NOT NULL/g, "EXISTS (SELECT 1 FROM sqlite_master WHERE name = '$1')")
       .replace(/now\(\)/gi, "strftime('%Y-%m-%dT%H:%M:%fZ','now')")
       .replace(/\$(\d+)/g, (_, number) => { binds.push(args[Number(number) - 1] ?? null); return '?' })
     try {
