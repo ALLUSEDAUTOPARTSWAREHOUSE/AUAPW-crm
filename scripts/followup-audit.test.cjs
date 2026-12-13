@@ -66,9 +66,9 @@ function fixture() {
   }
   const auth = { getAdminSession: async () => session }
   const activity = load('lib/record-activity.ts', { 'server-only': {}, '@/lib/db': { pool }, '@/lib/admin-auth': auth, '@/lib/staff-auth': { getStaffSession: async () => null } })
-  const followup = load('lib/followup.ts', { 'server-only': {}, '@/lib/db': { pool }, '@/lib/order-status': load('lib/order-status.ts'), '@/lib/record-activity': activity, '@/lib/work-routing-schedule': { scheduleWorkRouting() {} } })
+  const followup = load('lib/followup.ts', { 'server-only': {}, '@/lib/lead-number': { assignLeadNumber: async () => null }, '@/lib/lead-number-policy': { isLeadNumber: () => false }, '@/lib/db': { pool }, '@/lib/order-status': load('lib/order-status.ts'), '@/lib/record-activity': activity, '@/lib/work-routing-schedule': { scheduleWorkRouting() {} } })
   const actions = load('app/admin/followup-actions.ts', {
-    'next/cache': { revalidatePath: path => revalidated.push(path) }, '@/lib/admin-auth': auth, '@/lib/followup': followup,
+    'next/cache': { revalidatePath: path => revalidated.push(path) }, '@/lib/admin-auth': auth, '@/lib/followup': followup, '@/lib/lead-number': { leadNumbersFor: async () => ({}) },
     '@/lib/followup-notify': {
       sendQuoteEmail: async (...args) => { sent.push({ type: 'quote', args }); return { ok: true } },
       sendOrderStatusEmail: async (...args) => { sent.push({ type: 'order', args }); return { ok: true } },

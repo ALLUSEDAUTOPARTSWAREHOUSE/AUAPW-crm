@@ -37,11 +37,11 @@ test('setup page is admin-only, only runs known steps, and shows env names but n
 })
 
 test('setup SQL is additive only and is shipped with the deployment', () => {
-  for (const file of ['scripts/justcall.sql', 'scripts/lead-approval.sql', 'scripts/lead-pipeline.sql']) {
+  for (const file of ['scripts/justcall.sql', 'scripts/lead-approval.sql', 'scripts/lead-pipeline.sql', 'scripts/lead-numbers.sql']) {
     const sql = readFileSync(file, 'utf8')
     assert.doesNotMatch(sql, /\b(drop|truncate|delete\s+from)\b/i)
   }
-  assert.match(readFileSync('next.config.ts', 'utf8'), /"\/admin\/setup": \["\.\/scripts\/justcall\.sql", "\.\/scripts\/lead-approval\.sql", "\.\/scripts\/lead-pipeline\.sql"\]/)
+  assert.match(readFileSync('next.config.ts', 'utf8'), /"\/admin\/setup": \["\.\/scripts\/justcall\.sql", "\.\/scripts\/lead-approval\.sql", "\.\/scripts\/lead-pipeline\.sql", "\.\/scripts\/lead-numbers\.sql"\]/)
 })
 
 test('limited users land on My work from the nav and the page rejects full-access sessions', () => {

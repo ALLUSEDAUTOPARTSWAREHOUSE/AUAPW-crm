@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { makeOrderFromLead } from "@/app/lead-order-actions"
 import { changeLeadStage, changeLeadTag } from "@/app/lead-pipeline-actions"
 import type { PipelineLead } from "@/lib/lead-pipeline"
 import { STAGES, STAGE_LABELS, TAGS, waitWarning, hoursSince, type LeadStage } from "@/lib/lead-pipeline-policy"
@@ -15,6 +16,8 @@ type Props = {
   owners?: { id: string; name: string }[]
   filters: { stage?: string; tag?: string; owner?: string; q?: string }
   error?: string
+  /** Lead number per lead id (AUA-YYMMDD-XXXXXX); empty until the lead numbers step has run. */
+  numbers?: Record<number, string>
   /** Server time in ms, so every card measures waiting time from the same moment. */
   now: number
 }
@@ -59,12 +62,12 @@ function TagForm({ lead, page, view }: { lead: PipelineLead; page: Props["page"]
   )
 }
 
-function LeadCard({ lead, page, view, now }: { lead: PipelineLead; page: Props["page"]; view: PipelineView; now: number }) {
+function LeadCard({ lead, page, view, now, number }: { lead: PipelineLead; page: Props["page"]; view: PipelineView; now: number; number?: string }) {
   const warning = waitWarning(lead.stage, lead.updatedAt, Boolean(lead.ownerId), now)
   return (
     <article className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm">
       <div className="flex items-start justify-between gap-2">
-        <div><p className="font-semibold">{lead.name || "Unnamed lead"}</p><p className="text-xs text-muted-foreground">L-{lead.id} · {age(lead.updatedAt, now)}</p></div>
+        <div><p className="font-semibold">{lead.name || "Unnamed lead"}</p><p className="text-xs text-muted-foreground">{number ?? `L-${lead.id}`} · {age(lead.updatedAt, now)}</p></div>
         <p className="text-xs font-semibold">{money(lead.amount)}</p>
       </div>
       <p className="text-xs">{[lead.part, lead.vehicle].filter(Boolean).join(" · ") || "No details"}</p>
@@ -74,12 +77,17 @@ function LeadCard({ lead, page, view, now }: { lead: PipelineLead; page: Props["
       <TagForm lead={lead} page={page} view={view} />
       <StageForm lead={lead} page={page} view={view} />
       {page === "/admin/leads" ? <Link href={`/admin/quotes?recordId=${lead.id}`} className="text-xs font-semibold text-primary hover:underline">Open full lead</Link> : null}
+      <a href="https://www.car-part.com/" target="_blank" rel="noopener noreferrer" className="block text-xs font-semibold text-primary hover:underline">Search yards on car-part.com (opens the site)</a>
+      {page === "/admin/leads" && number && lead.amount && lead.stage !== "lost" ? <form action={makeOrderFromLead}>
+        <input type="hidden" name="id" value={lead.id} /><input type="hidden" name="view" value={view} />
+        <button className="rounded-md border border-border px-2 py-1 text-xs font-semibold hover:bg-muted">Create order {number} and email invoice</button>
+      </form> : null}
     </article>
   )
 }
 
 /** Shared by the admin and staff pages. Pure presentation: the caller has already checked the session and scoped `leads`. */
-export function LeadPipeline({ page, view, leads, total, pageNumber, pageSize, owners, filters, error, now }: Props) {
+export function LeadPipeline({ page, view, leads, total, pageNumber, pageSize, owners, filters, error, numbers, now }: Props) {
   const grouped = Object.fromEntries(STAGES.map(stage => [stage, [] as PipelineLead[]])) as Record<LeadStage, PipelineLead[]>
   for (const lead of leads) grouped[lead.stage].push(lead)
   const attention = leads.filter(lead => waitWarning(lead.stage, lead.updatedAt, Boolean(lead.ownerId), now))
@@ -116,13 +124,13 @@ export function LeadPipeline({ page, view, leads, total, pageNumber, pageSize, o
         {STAGES.map(stage => (
           <section key={stage} aria-label={STAGE_LABELS[stage]} className="space-y-3">
             <h2 className="flex items-center justify-between text-sm font-semibold"><span>{STAGE_LABELS[stage]}</span><span className="rounded-full bg-muted px-2 text-xs">{grouped[stage].length}</span></h2>
-            {grouped[stage].length ? grouped[stage].map(lead => <LeadCard key={lead.id} lead={lead} page={page} view={view} now={now} />) : <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">No leads</p>}
+            {grouped[stage].length ? grouped[stage].map(lead => <LeadCard key={lead.id} lead={lead} page={page} view={view} now={now} number={numbers?.[lead.id]} />) : <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">No leads</p>}
           </section>
         ))}
       </div> : <div className="space-y-3">
         {leads.length ? leads.map(lead => (
           <div key={lead.id} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_160px]">
-            <LeadCard lead={lead} page={page} view={view} now={now} />
+            <LeadCard lead={lead} page={page} view={view} now={now} number={numbers?.[lead.id]} />
             <p className="self-start rounded-lg border border-border p-3 text-sm font-semibold">{STAGE_LABELS[lead.stage]}</p>
           </div>
         )) : <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No leads match.</p>}

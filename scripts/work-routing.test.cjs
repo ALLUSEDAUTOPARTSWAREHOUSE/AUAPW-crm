@@ -395,7 +395,7 @@ test('post-response schedule is bounded and source creation hooks run only after
   assert.deepEqual(sweeps[0], { limit: 1, recordType: 'quote', recordId: '42' })
   scheduled.scheduleWorkRouting(); await callbacks.shift()(); assert.deepEqual(sweeps[1], { limit: 5 })
   const source = readFileSync('lib/followup.ts', 'utf8'), chat = readFileSync('lib/live-chat.ts', 'utf8')
-  assert.match(source, /const lead = mapLead\(rows\[0\]\)\s+scheduleWorkRouting\(\{ recordType: "quote"/)
+  assert.match(source, /const lead = mapLead\(rows\[0\]\)\s+(?:\/\/[^\n]*\s+)?(?:await assignLeadNumber\(lead\.id\)[^\n]*\s+)?scheduleWorkRouting\(\{ recordType: "quote"/)
   assert.match(source, /await client.query\("COMMIT"\)\s+const order = mapOrder\(rows\[0\]\)\s+scheduleWorkRouting\(\{ recordType: "order"/)
   assert.ok(chat.indexOf('if (isNew) scheduleWorkRouting') > chat.indexOf('SET last_message_at = now(), unread_for_admin = true'))
 })
@@ -420,7 +420,7 @@ test('real quote/order creation registers routing only after a successful insert
       }, release() {},
     } },
   }
-  const followup = load('lib/followup.ts', { 'server-only': {}, '@/lib/db': { pool }, '@/lib/order-status': { parseStatusHistory: () => [] }, '@/lib/record-activity': {}, '@/lib/work-routing-schedule': { scheduleWorkRouting: value => { if (value.recordType === 'order') assert.equal(committed, true); queued.push(value) } } })
+  const followup = load('lib/followup.ts', { 'server-only': {}, '@/lib/lead-number': { assignLeadNumber: async () => null }, '@/lib/lead-number-policy': { isLeadNumber: () => false }, '@/lib/db': { pool }, '@/lib/order-status': { parseStatusHistory: () => [] }, '@/lib/record-activity': {}, '@/lib/work-routing-schedule': { scheduleWorkRouting: value => { if (value.recordType === 'order') assert.equal(committed, true); queued.push(value) } } })
   const quote = { fullName: 'Test', phone: '5550100', email: 'test@example.test', partType: 'Engine', make: 'Example', source: 'form' }
   await followup.createQuoteLead(quote); assert.deepEqual(queued, [{ recordType: 'quote', recordId: '42' }])
   failLead = true; await assert.rejects(followup.createQuoteLead(quote), /lead insert rejected/); assert.equal(queued.length, 1)
