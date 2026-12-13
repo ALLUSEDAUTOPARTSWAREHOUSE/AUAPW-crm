@@ -47,3 +47,17 @@ test('limited users land on My work from the nav and the page rejects full-acces
   assert.match(readFileSync('app/staff/layout.tsx', 'utf8'), /href="\/staff\/home"/)
   assert.match(readFileSync('app/staff/home/page.tsx', 'utf8'), /accessLevel === "all"\) redirect/)
 })
+
+test('setup stays re-runnable after the tables exist, so older installs can pick up new columns', () => {
+  const page = readFileSync('app/admin/setup/page.tsx', 'utf8')
+  assert.doesNotMatch(page, /disabled=\{item\.ready\}/)
+  assert.match(page, /Run again to apply updates/)
+})
+
+test('assignment counts are only shown for roles that use followup assignments', () => {
+  assert.equal(overview.hasAssignmentCounts('sales_agent'), true)
+  assert.equal(overview.hasAssignmentCounts('support_team'), true)
+  assert.equal(overview.hasAssignmentCounts('buying_team'), false)
+  assert.equal(overview.hasAssignmentCounts('finance_team'), false)
+  assert.equal(overview.hasAssignmentCounts('developer_team'), false)
+})

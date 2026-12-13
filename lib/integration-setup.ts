@@ -9,6 +9,7 @@ export const SETUP_STEPS = {
   "lead-approval": { label: "Manager approval before follow-up", file: "lead-approval.sql", tables: ["lead_review_settings", "lead_approvals"] },
 } as const
 export type SetupStepId = keyof typeof SETUP_STEPS
+/** Type guard: true only for a known setup step id in `value`. */
 export const isSetupStep = (value: unknown): value is SetupStepId => typeof value === "string" && Object.prototype.hasOwnProperty.call(SETUP_STEPS, value)
 
 /** Names only. A value is never read out of the environment into a page. */
@@ -23,6 +24,7 @@ export const ENV_CHECKLIST = [
   { name: "CRON_SECRET", purpose: "Protects the scheduled alert job" },
 ] as const
 
+/** Reads which tables exist and which host settings are set (names only). `env` defaults to the process environment. */
 export async function readSetupStatus(env: Record<string, string | undefined> = process.env) {
   const steps = await Promise.all((Object.keys(SETUP_STEPS) as SetupStepId[]).map(async id => {
     const { label, tables } = SETUP_STEPS[id]
@@ -33,6 +35,7 @@ export async function readSetupStatus(env: Record<string, string | undefined> = 
   return { steps, envs }
 }
 
+/** Runs the additive SQL for step `id` in one transaction; resolves with no value and rolls back on any error. */
 export async function runSetupStep(id: SetupStepId): Promise<void> {
   const sql = await readFile(path.join(process.cwd(), "scripts", SETUP_STEPS[id].file), "utf8")
   const client = await pool.connect()

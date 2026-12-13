@@ -6,6 +6,7 @@ import { runSetup } from "@/app/admin/setup/actions"
 export const dynamic = "force-dynamic"
 export const metadata = { title: "Setup | AUAPW Admin", robots: { index: false } }
 
+/** Admin-only page. `searchParams` carries the last run result; renders table status, env settings and webhook steps. */
 export default async function AdminSetupPage({ searchParams }: { searchParams: Promise<{ result?: string | string[]; step?: string | string[] }> }) {
   if (!(await getAdminSession())) redirect("/admin/login")
   const { result, step } = await searchParams
@@ -28,8 +29,8 @@ export default async function AdminSetupPage({ searchParams }: { searchParams: P
           {status.steps.map(item => (
             <form key={item.id} action={runSetup} className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
               <input type="hidden" name="step" value={item.id} />
-              <div><p className="font-medium">{item.label}</p><p className="text-sm text-muted-foreground">{item.ready ? "Ready" : `Missing: ${item.missing.join(", ")}`}</p></div>
-              <button type="submit" disabled={item.ready} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{item.ready ? "Done" : "Set up now"}</button>
+              <div><p className="font-medium">{item.label}</p><p className="text-sm text-muted-foreground">{item.ready ? "Tables found. Running again only adds anything missing, such as newer columns." : `Missing: ${item.missing.join(", ")}`}</p></div>
+              <button type="submit" className={`rounded-lg px-4 py-2 text-sm font-semibold ${item.ready ? "border border-border" : "bg-primary text-primary-foreground"}`}>{item.ready ? "Run again to apply updates" : "Set up now"}</button>
             </form>
           ))}
         </section>
