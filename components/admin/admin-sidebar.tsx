@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, Package, ShoppingCart, Users, MessageSquare, FileText, Settings, Code, Megaphone, KeyRound, Star, Share2, Bot, CreditCard, PanelsTopLeft, Activity, ChartNoAxesCombined, RefreshCw } from 'lucide-react'
 
+/** Inventory pages a manager never sees. */
+const MANAGER_HIDDEN = ['/admin/products', '/admin/uploads', '/admin/operations']
+
 const GROUPS = [
   { title: 'Overview', links: [
     { href: '/admin/workspace', label: 'Unified workspace', icon: PanelsTopLeft },
@@ -52,13 +55,13 @@ const GROUPS = [
   ] },
 ]
 
-export function AdminSidebar({ email }: { email: string }) {
+export function AdminSidebar({ email, manager = false }: { email: string; manager?: boolean }) {
   const pathname = usePathname()
   const exact = GROUPS.some(group => group.links.some(link => link.href === pathname))
   return <aside className="portal-sidebar fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r lg:flex">
-    <Link prefetch={false} href="/admin/workspace" className="portal-sidebar-brand flex items-center gap-3 border-b px-5 py-5"><PortalLogo /><span className="portal-brand-copy"><strong>AUAPW</strong><small>Company workspace</small></span></Link>
+    <Link prefetch={false} href={manager ? "/staff/manager" : "/admin/workspace"} className="portal-sidebar-brand flex items-center gap-3 border-b px-5 py-5"><PortalLogo /><span className="portal-brand-copy"><strong>AUAPW</strong><small>Company workspace</small></span></Link>
     <nav aria-label="Admin sidebar" className="flex-1 overflow-y-auto px-3 py-4">
-      {GROUPS.map(group => <section key={group.title} className="mb-5">
+      {GROUPS.map(group => ({ ...group, links: manager ? group.links.filter(link => !MANAGER_HIDDEN.includes(link.href)) : group.links })).filter(group => group.links.length).map(group => <section key={group.title} className="mb-5">
         <h2 className="mb-2 px-3 text-[10px] font-semibold tracking-widest text-muted-foreground">{group.title}</h2>
         <ul className="space-y-1">{group.links.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (!exact && pathname?.startsWith(`${href}/`))
