@@ -10,7 +10,7 @@ function load(path, stubs = {}) {
   return module.exports
 }
 const access = load('lib/staff-access.ts', { zod: require('zod') })
-const overview = load('lib/staff-overview.ts', { 'server-only': {}, '@/lib/db': { pool: {} }, '@/lib/staff-access': access })
+const overview = load('lib/staff-overview.ts', { 'server-only': {}, '@/lib/db': { pool: {} }, '@/lib/team-dashboards': { readTeamStats: async () => [] }, '@/lib/staff-access': access })
 
 test('sales users get the Sales Dialer, developers do not get orders', () => {
   const sales = overview.staffLinks('sales_agent', '/staff/sales').map(l => l.href)

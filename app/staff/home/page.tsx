@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getStaffSession, staffHome } from "@/lib/staff-auth"
-import { describeStaffAccess, hasAssignmentCounts, readAssignedCounts, staffLinks } from "@/lib/staff-overview"
+import { describeStaffAccess, hasAssignmentCounts, readAssignedCounts, readWorkFacts, staffLinks } from "@/lib/staff-overview"
+import { buildWorkPlan } from "@/lib/next-work-policy"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "My work | AUAPW", robots: { index: false } }
@@ -15,6 +16,8 @@ export default async function StaffHomePage() {
   const showCounts = hasAssignmentCounts(staff.role)
   const counts = showCounts ? await readAssignedCounts(staff.id).catch(() => null) : null
   const home = staffHome(staff.role, staff.accessLevel)
+  const facts = await readWorkFacts(staff.id, staff.role).catch(() => null)
+  const plan = facts ? buildWorkPlan(facts) : null
 
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-5 py-8">
@@ -27,6 +30,10 @@ export default async function StaffHomePage() {
         <div className="rounded-lg border border-border p-4"><p className="text-sm text-muted-foreground">Quote requests assigned</p><p className="text-3xl font-semibold">{counts ? counts.quotes : "–"}</p></div>
       </section> : null}
       {showCounts && !counts ? <p className="text-sm text-muted-foreground">Your counts are unavailable right now. Your workspace still works.</p> : null}
+      {plan ? <section aria-label="Summary and next work" className="space-y-4 rounded-lg border border-border p-4">
+        <div><h2 className="font-semibold">Your summary</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{plan.summary.map(line => <li key={line}>{line}</li>)}</ul></div>
+        <div><h2 className="font-semibold">Suggested next work</h2><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{plan.next.map(step => <li key={step.text}>{step.href ? <Link href={step.href} className="text-primary hover:underline">{step.text}</Link> : step.text}</li>)}</ol></div>
+      </section> : null}
       <nav aria-label="Your tools" className="grid gap-3 sm:grid-cols-2">
         {staffLinks(staff.role, home).map(link => (
           <Link key={link.href} href={link.href} className="rounded-lg border border-border p-4 hover:bg-muted"><span className="block font-semibold text-primary">{link.label}</span><span className="text-sm text-muted-foreground">{link.note}</span></Link>
