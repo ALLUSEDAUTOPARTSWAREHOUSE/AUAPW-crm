@@ -10,6 +10,8 @@ export interface QuoteOfferEmailProps {
   shipping: string
   warranty: string
   note?: string
+  /** Lead/order number (AUA-YYMMDD-XXXXXX); the same number is on the invoice. */
+  reference?: string
   siteUrl?: string
 }
 
@@ -21,6 +23,7 @@ export default function QuoteOfferEmail({
   shipping,
   warranty,
   note,
+  reference,
   siteUrl = EMAIL_BRAND.siteUrl,
 }: QuoteOfferEmailProps) {
   return (
@@ -28,7 +31,7 @@ export default function QuoteOfferEmail({
       preview={`Your AUAPW quote for ${part}: ${formatMoney(amount)}`}
       eyebrow="Written quote"
       title="Your parts quote"
-      documentLabel="Quote"
+      documentLabel={reference ? `Quote ${reference}` : "Quote"}
       siteUrl={siteUrl}
       cta={{ href: `tel:+18888874199`, label: `Call ${EMAIL_BRAND.phone} to order` }}
     >

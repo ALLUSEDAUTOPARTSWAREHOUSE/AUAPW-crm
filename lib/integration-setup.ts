@@ -7,6 +7,7 @@ import { pool } from "@/lib/db"
 export const SETUP_STEPS = {
   justcall: { label: "JustCall calls, texts and email history", file: "justcall.sql", tables: ["justcall_webhook_events", "justcall_calls", "justcall_messages", "justcall_alerts_sent", "crm_staff_emails"] },
   "lead-pipeline": { label: "Lead stages, tags and lost reasons", file: "lead-pipeline.sql", tables: ["lead_pipeline", "lead_tags", "lead_pipeline_events"] },
+  "lead-numbers": { label: "One number for a lead, its quote, order and invoice", file: "lead-numbers.sql", tables: ["lead_numbers"] },
   "lead-approval": { label: "Manager approval before follow-up", file: "lead-approval.sql", tables: ["lead_review_settings", "lead_approvals"] },
 } as const
 export type SetupStepId = keyof typeof SETUP_STEPS
