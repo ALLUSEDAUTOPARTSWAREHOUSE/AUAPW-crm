@@ -8,6 +8,10 @@ type Props = {
   page: "/admin/leads" | "/staff/leads"
   view: PipelineView
   leads: PipelineLead[]
+  /** Leads matching the filters across all pages; `leads` is only the current page. */
+  total: number
+  pageNumber: number
+  pageSize: number
   owners?: { id: string; name: string }[]
   filters: { stage?: string; tag?: string; owner?: string; q?: string }
   error?: string
@@ -75,20 +79,26 @@ function LeadCard({ lead, page, view, now }: { lead: PipelineLead; page: Props["
 }
 
 /** Shared by the admin and staff pages. Pure presentation: the caller has already checked the session and scoped `leads`. */
-export function LeadPipeline({ page, view, leads, owners, filters, error, now }: Props) {
+export function LeadPipeline({ page, view, leads, total, pageNumber, pageSize, owners, filters, error, now }: Props) {
   const grouped = Object.fromEntries(STAGES.map(stage => [stage, [] as PipelineLead[]])) as Record<LeadStage, PipelineLead[]>
   for (const lead of leads) grouped[lead.stage].push(lead)
   const attention = leads.filter(lead => waitWarning(lead.stage, lead.updatedAt, Boolean(lead.ownerId), now))
+  const pageLink = (target: number) => {
+    const query = new URLSearchParams({ view, page: String(target) })
+    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
+    return `${page}?${query}`
+  }
   const tab = (target: PipelineView) => `${page}?view=${target}`
   return (
     <main className="mx-auto max-w-[1400px] space-y-6 px-5 py-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-semibold">Leads</h1><p className="text-sm text-muted-foreground">{leads.length} leads · {attention.length} need attention</p></div>
+        <div><h1 className="text-2xl font-semibold">Leads</h1><p className="text-sm text-muted-foreground">{total} leads · {attention.length} on this page need attention</p></div>
         <nav aria-label="View" className="flex gap-2 text-sm">
           <Link href={tab("board")} aria-current={view === "board" ? "page" : undefined} className={`rounded-full border px-4 py-1.5 ${view === "board" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}>Board</Link>
           <Link href={tab("table")} aria-current={view === "table" ? "page" : undefined} className={`rounded-full border px-4 py-1.5 ${view === "table" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}>Table</Link>
         </nav>
       </header>
+      {total > leads.length ? <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">Showing leads {(pageNumber - 1) * pageSize + 1}–{(pageNumber - 1) * pageSize + leads.length} of {total}, newest activity first. Stage counts and warnings cover this page only; use the filters or the page links to see the rest.</p> : null}
       {error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p> : null}
       {attention.length ? <section aria-label="Needs attention" className="rounded-lg border border-amber-300 bg-amber-50 p-4">
         <h2 className="text-sm font-semibold text-amber-900">Needs attention</h2>
@@ -117,6 +127,10 @@ export function LeadPipeline({ page, view, leads, owners, filters, error, now }:
           </div>
         )) : <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No leads match.</p>}
       </div>}
+      {total > pageSize ? <nav aria-label="Pages" className="flex items-center justify-between text-sm">
+        {pageNumber > 1 ? <Link href={pageLink(pageNumber - 1)} className="font-semibold text-primary hover:underline">← Newer</Link> : <span />}
+        {pageNumber * pageSize < total ? <Link href={pageLink(pageNumber + 1)} className="font-semibold text-primary hover:underline">Older →</Link> : <span />}
+      </nav> : null}
     </main>
   )
 }

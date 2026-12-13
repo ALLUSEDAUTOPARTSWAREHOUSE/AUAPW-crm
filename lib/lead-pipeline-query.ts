@@ -7,6 +7,7 @@ const one = (value: string | string[] | undefined) => typeof value === "string" 
 export function parsePipelineQuery(raw: Raw) {
   const stage = one(raw.stage), tag = one(raw.tag), owner = one(raw.owner), q = one(raw.q)?.trim().slice(0, 100)
   return {
+    page: /^[1-9]\d{0,3}$/.test(one(raw.page) ?? "") ? Number(one(raw.page)) : 1,
     view: one(raw.view) === "table" ? "table" as const : "board" as const,
     error: one(raw.error)?.slice(0, 200),
     filters: {

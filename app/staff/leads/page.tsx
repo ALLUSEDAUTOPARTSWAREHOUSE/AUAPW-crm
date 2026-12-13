@@ -13,10 +13,10 @@ export default async function StaffLeadsPage({ searchParams }: { searchParams: P
   const staff = await getStaffSession()
   if (!staff) redirect("/staff/login")
   if (staff.accessLevel === "all" || staff.role !== "sales_agent") redirect(staffHome(staff.role, staff.accessLevel))
-  const { view, filters, error } = parsePipelineQuery(await searchParams)
+  const { view, filters, error, page } = parsePipelineQuery(await searchParams)
   const ready = await pipelineAvailable().catch(() => false)
   if (!ready) return <main className="mx-auto max-w-xl px-5 py-10"><h1 className="text-2xl font-semibold">My leads</h1><p className="mt-3 text-sm">The lead board is not switched on yet. Ask your administrator to open Setup. <Link href="/staff/home" className="font-semibold text-primary underline">Back to My work</Link></p></main>
-  const leads = await listPipelineLeads({ kind: "staff", staffId: staff.id, email: staff.email }, { ...filters, owner: undefined }).catch(() => null)
-  if (!leads) return <main className="mx-auto max-w-xl px-5 py-10"><p className="text-sm">Your leads could not be loaded. Try again in a moment.</p></main>
-  return <LeadPipeline page="/staff/leads" view={view} leads={leads} filters={filters} error={error} now={nowMs()} />
+  const result = await listPipelineLeads({ kind: "staff", staffId: staff.id, email: staff.email, actor: { id: staff.id, name: staff.name, role: staff.role, accessLevel: "limited" } }, { ...filters, owner: undefined }, page).catch(() => null)
+  if (!result) return <main className="mx-auto max-w-xl px-5 py-10"><p className="text-sm">Your leads could not be loaded. Try again in a moment.</p></main>
+  return <LeadPipeline page="/staff/leads" view={view} leads={result.leads} total={result.total} pageNumber={result.page} pageSize={result.pageSize} filters={filters} error={error} now={nowMs()} />
 }

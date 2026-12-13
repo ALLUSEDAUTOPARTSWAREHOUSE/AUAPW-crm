@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { getAdminSession } from "@/lib/admin-auth"
 import { getStaffSession } from "@/lib/staff-auth"
+import { activityActorFromAdminSession } from "@/lib/record-activity"
 import { PipelineError, setLeadStage, setLeadTag, type PipelineScope } from "@/lib/lead-pipeline"
 
 const PAGES = ["/admin/leads", "/staff/leads"] as const
@@ -12,10 +13,11 @@ const PAGES = ["/admin/leads", "/staff/leads"] as const
 async function scopeFor(page: string): Promise<PipelineScope | null> {
   if (page === "/admin/leads") {
     const admin = await getAdminSession()
-    return admin ? { kind: "admin", email: admin.email } : null
+    const actor = admin ? activityActorFromAdminSession(admin) : null
+    return admin && actor ? { kind: "admin", email: admin.email, actor } : null
   }
   const staff = await getStaffSession()
-  return staff && staff.accessLevel !== "all" && staff.role === "sales_agent" ? { kind: "staff", staffId: staff.id, email: staff.email } : null
+  return staff && staff.accessLevel !== "all" && staff.role === "sales_agent" ? { kind: "staff", staffId: staff.id, email: staff.email, actor: { id: staff.id, name: staff.name, role: staff.role, accessLevel: "limited" } } : null
 }
 
 const pageOf = (formData: FormData) => (PAGES as readonly string[]).find(page => page === formData.get("page")) ?? null

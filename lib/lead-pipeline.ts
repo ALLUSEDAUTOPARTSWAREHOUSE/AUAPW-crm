@@ -1,9 +1,10 @@
 import "server-only"
 import { pool } from "@/lib/db"
+import { writeSavedAction, type ActivityActor } from "@/lib/record-activity"
 import { STAGES, cleanLostReason, isStage, isTag, resolveStage, stagePatch, type LeadStage, type LeadTag } from "@/lib/lead-pipeline-policy"
 
 /** Who is asking. Admins see every lead; a limited sales agent sees only leads assigned to them. */
-export type PipelineScope = { kind: "admin"; email: string } | { kind: "staff"; staffId: string; email: string }
+export type PipelineScope = { kind: "admin"; email: string; actor: ActivityActor } | { kind: "staff"; staffId: string; email: string; actor: ActivityActor }
 
 export type PipelineLead = {
   id: number
@@ -22,8 +23,9 @@ export type PipelineLead = {
   updatedAt: string
 }
 export type PipelineFilters = { stage?: LeadStage; tag?: LeadTag; owner?: string; q?: string }
+export type PipelinePage = { leads: PipelineLead[]; total: number; page: number; pageSize: number }
 
-const LIMIT = 300
+export const PAGE_SIZE = 100
 const iso = (value: unknown) => value instanceof Date ? value.toISOString() : String(value ?? "")
 
 /** True once scripts/lead-pipeline.sql has been applied. Before that the pages ask the admin to run Setup. */
@@ -32,8 +34,9 @@ export async function pipelineAvailable(): Promise<boolean> {
   return Boolean(row?.ok)
 }
 
-/** Lists up to 300 leads in scope, newest activity first, with stage, tags and owner. `filters` narrow the list in SQL. */
-export async function listPipelineLeads(scope: PipelineScope, filters: PipelineFilters = {}): Promise<PipelineLead[]> {
+/** Lists one page (100) of the leads in scope, newest activity first, with stage, tags and owner, plus the total that match. `filters` narrow the list in SQL. */
+export async function listPipelineLeads(scope: PipelineScope, filters: PipelineFilters = {}, requestedPage = 1): Promise<PipelinePage> {
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1
   const params: unknown[] = []
   const where: string[] = []
   const add = (value: unknown) => { params.push(value); return `$${params.length}` }
@@ -54,7 +57,7 @@ export async function listPipelineLeads(scope: PipelineScope, filters: PipelineF
   const join = scope.kind === "staff" ? "JOIN" : "LEFT JOIN"
   const rows = (await pool.query(
     `SELECT l.id, l.full_name, l.email, l.phone, l.part_type, l.make, l.model, l.year, l.status, l.quote_amount, l.created_at, l.updated_at,
-            p.substage, p.lost_reason, a.staff_id AS owner_id, s.name AS owner_name,
+            p.substage, p.lost_reason, a.staff_id AS owner_id, s.name AS owner_name, count(*) OVER() AS total,
             COALESCE((SELECT array_agg(t.tag ORDER BY t.tag) FROM public.lead_tags t WHERE t.lead_id = l.id::text), '{}') AS tags
        FROM public.leads l
        LEFT JOIN public.lead_pipeline p ON p.lead_id = l.id::text
@@ -62,8 +65,8 @@ export async function listPipelineLeads(scope: PipelineScope, filters: PipelineF
        ${join} public.staff_members s ON s.id = a.staff_id
       ${where.length ? "WHERE " + where.join(" AND ") : ""}
       ORDER BY l.updated_at DESC NULLS LAST, l.id DESC
-      LIMIT ${LIMIT}`, params)).rows
-  return rows.map(r => ({
+      LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, params)).rows
+  const leads = rows.map(r => ({
     id: Number(r.id),
     name: String(r.full_name ?? ""),
     email: String(r.email ?? ""),
@@ -79,6 +82,9 @@ export async function listPipelineLeads(scope: PipelineScope, filters: PipelineF
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at ?? r.created_at),
   }))
+  // A page past the end has no rows, so its total is unknown here; ask for the count only then.
+  const total = rows.length ? Number(rows[0].total) : page > 1 ? (await pool.query(`SELECT count(*)::int AS n FROM public.leads l LEFT JOIN public.lead_pipeline p ON p.lead_id = l.id::text ${scope.kind === "staff" ? "JOIN" : "LEFT JOIN"} public.followup_assignments a ON a.record_type = 'quote' AND a.record_id = l.id::text ${scope.kind === "staff" ? "JOIN" : "LEFT JOIN"} public.staff_members s ON s.id = a.staff_id ${where.length ? "WHERE " + where.join(" AND ") : ""}`, params)).rows[0].n : 0
+  return { leads, total, page, pageSize: PAGE_SIZE }
 }
 
 export class PipelineError extends Error {}
@@ -112,6 +118,8 @@ export async function setLeadStage(id: number, stage: unknown, lostReason: unkno
       `INSERT INTO public.lead_pipeline (lead_id, substage, lost_reason, updated_by, updated_at) VALUES ($1, $2, $3, $4, now())
        ON CONFLICT (lead_id) DO UPDATE SET substage = EXCLUDED.substage, lost_reason = EXCLUDED.lost_reason, updated_by = EXCLUDED.updated_by, updated_at = now()`,
       [String(id), patch.substage, reason, scope.email])
+    // Same audit row updateQuoteLead writes, so /admin/activity and agent reports include pipeline moves.
+    await writeSavedAction(client, scope.actor, "quote", String(id), patch.status)
     await client.query("INSERT INTO public.lead_pipeline_events (lead_id, actor_email, action, detail) VALUES ($1, $2, 'stage', $3)", [String(id), scope.email, `${previous} -> ${stage}${reason ? `: ${reason}` : ""}`])
     await client.query("COMMIT")
   } catch (error) {

@@ -73,6 +73,16 @@ test('writes are transactional, checked against assignment, and audited', () => 
   assert.equal((lib.match(/ROLLBACK/g) || []).length, 2)
   assert.equal((lib.match(/INSERT INTO public\.lead_pipeline_events/g) || []).length, 2)
   assert.match(lib, /Say why the lead was lost/)
+  // Stage moves also land in the shared activity audit that /admin/activity and agent reports read.
+  assert.match(lib, /writeSavedAction\(client, scope\.actor, "quote", String\(id\), patch\.status\)/)
+  // Pages are bounded and the total is reported, so a long list is never cut off silently.
+  assert.match(lib, /PAGE_SIZE = 100/)
+  assert.match(lib, /count\(\*\) OVER\(\) AS total/)
+  const ui = readFileSync('components/leads/lead-pipeline.tsx', 'utf8')
+  assert.match(ui, /Showing leads/)
+  assert.match(ui, /Older →/)
+  // The older Quotes editor clears a finer stage when it changes the status.
+  assert.match(readFileSync('lib/followup.ts', 'utf8'), /UPDATE public\.lead_pipeline SET substage = NULL/)
   assert.doesNotMatch(lib, /\$\{[^}]*(stage|tag|owner|reason)[^}]*\}[^`]*FROM/i)
 })
 
