@@ -35,6 +35,7 @@ const GROUPS = [
   ] },
   { title: 'Development', links: [
     { href: '/admin/development', label: 'API & setup', icon: Code },
+    { href: '/admin/setup', label: 'Calls, email & approval setup', icon: Settings },
     { href: '/admin/team', label: 'Users & access', icon: Users },
     { href: '/admin/settings', label: 'System settings', icon: Settings },
     { href: '/admin/security', label: 'Password management', icon: KeyRound },
