@@ -21,6 +21,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       <Link href="/staff/home" className="rounded-lg px-3 py-2 font-semibold text-primary hover:bg-muted">My work</Link>
       <Link href={staffHome(staff.role, staff.accessLevel)} className="rounded-lg px-3 py-2  hover:bg-muted">My workspace</Link>
       {staff.role !== 'developer_team' ? <Link href="/staff/operations" className="rounded-lg px-3 py-2 hover:bg-muted">My orders, buying & cases</Link> : null}
+      <Link href="/staff/assistant" className="rounded-lg px-3 py-2 hover:bg-muted">AI suggestions & team chat</Link>
       <Link href="/staff/catalog" className="rounded-lg px-3 py-2 hover:bg-muted">Brand catalog</Link>
       <Link href="/staff/knowledge" className="rounded-lg px-3 py-2 hover:bg-muted">Parts knowledge & assistance</Link>
     </nav> : null}

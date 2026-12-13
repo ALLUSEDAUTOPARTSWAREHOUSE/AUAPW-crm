@@ -73,7 +73,7 @@ function fixture({ accessLevel = 'limited', oldSchema = false } = {}) {
   const passwords = { getAdminSessionVersion: async () => ownerVersion, getAdminSecurityState: async () => ({ passwordHash: null, sessionVersion: ownerVersion }) }
   const adminAuth = load('lib/admin-auth.ts', { '@/lib/staff-auth': staffAuth, '@/lib/admin-passwords': passwords, 'next/headers': { cookies: async () => ({ get: key => jar.has(key) ? { value: jar.get(key) } : undefined }) } })
   const invites = load('lib/staff-invites.ts', { 'server-only': {}, '@/lib/db': { pool }, '@/emails/staff-invite': { default: () => null }, '@/lib/mailer': { emailFromAddress: () => 'example@example.test', sendReactEmail: () => assert.fail('No invitation email may be sent in auth tests') } })
-  const dependencies = { '@/lib/db': { pool }, '@/lib/staff-auth': staffAuth, '@/lib/admin-auth': adminAuth, '@/lib/admin-passwords': passwords, '@/lib/staff-access': access, '@/lib/session-cookie': cookieOptions, '@/lib/staff-invites': invites }
+  const dependencies = { '@/lib/db': { pool }, '@/lib/staff-auth': staffAuth, '@/lib/admin-auth': adminAuth, '@/lib/admin-passwords': passwords, '@/lib/staff-access': access, '@/lib/session-cookie': cookieOptions, '@/lib/staff-invites': invites, '@/lib/staff-ai-workflow': { postShiftReport: async () => ({ posted: true }) } }
   dependencies['@/lib/staff-management'] = load('lib/staff-management.ts', { ...dependencies, 'server-only': {} })
   dependencies['@/lib/staff-management-http'] = load('lib/staff-management-http.ts', { ...dependencies, 'server-only': {} })
   return {
