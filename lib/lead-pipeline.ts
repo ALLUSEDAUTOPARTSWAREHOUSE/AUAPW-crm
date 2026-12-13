@@ -22,7 +22,7 @@ export type PipelineLead = {
   createdAt: string
   updatedAt: string
 }
-export type PipelineFilters = { stage?: LeadStage; tag?: LeadTag; owner?: string; q?: string }
+export type PipelineFilters = { stage?: LeadStage; tag?: LeadTag; owner?: string; q?: string; /** Exactly this lead. */ id?: number }
 export type PipelinePage = { leads: PipelineLead[]; total: number; page: number; pageSize: number }
 
 export const PAGE_SIZE = 100
@@ -48,6 +48,7 @@ export async function listPipelineLeads(scope: PipelineScope, filters: PipelineF
     else if (patch.substage) where.push(`p.substage = ${add(patch.substage)}`)
   }
   if (filters.tag) where.push(`EXISTS (SELECT 1 FROM public.lead_tags t WHERE t.lead_id = l.id::text AND t.tag = ${add(filters.tag)})`)
+  if (filters.id !== undefined) where.push(`l.id = ${add(filters.id)}`)
   if (filters.owner === "unassigned") where.push("a.staff_id IS NULL")
   else if (filters.owner) where.push(`a.staff_id = ${add(filters.owner)}`)
   if (filters.q) {
@@ -85,6 +86,12 @@ export async function listPipelineLeads(scope: PipelineScope, filters: PipelineF
   // A page past the end has no rows, so its total is unknown here; ask for the count only then.
   const total = rows.length ? Number(rows[0].total) : page > 1 ? (await pool.query(`SELECT count(*)::int AS n FROM public.leads l LEFT JOIN public.lead_pipeline p ON p.lead_id = l.id::text ${scope.kind === "staff" ? "JOIN" : "LEFT JOIN"} public.followup_assignments a ON a.record_type = 'quote' AND a.record_id = l.id::text ${scope.kind === "staff" ? "JOIN" : "LEFT JOIN"} public.staff_members s ON s.id = a.staff_id ${where.length ? "WHERE " + where.join(" AND ") : ""}`, params)).rows[0].n : 0
   return { leads, total, page, pageSize: PAGE_SIZE }
+}
+
+/** One lead the caller may see (a limited agent only if it is assigned to them), or null. */
+export async function getPipelineLead(scope: PipelineScope, id: number): Promise<PipelineLead | null> {
+  if (!Number.isSafeInteger(id) || id < 1) return null
+  return (await listPipelineLeads(scope, { id })).leads[0] ?? null
 }
 
 export class PipelineError extends Error {}
