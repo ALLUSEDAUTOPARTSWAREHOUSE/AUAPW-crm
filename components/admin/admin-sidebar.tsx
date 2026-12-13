@@ -31,7 +31,6 @@ const GROUPS = [
     { href: '/admin/sales', label: 'Sales dashboard', icon: ShoppingCart },
     { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
     { href: '/admin/fulfillment', label: 'Order fulfillment', icon: Package },
-    { href: '/admin/teams', label: 'Team dashboards', icon: Users },
     { href: '/admin/leads', label: 'Lead pipeline', icon: FileText },
     { href: '/admin/quotes', label: 'Leads & quotes', icon: FileText },
     { href: '/admin/customers', label: 'Customers', icon: Users },
