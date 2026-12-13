@@ -29,6 +29,7 @@ export const ADMIN_NAV = [
   { href: '/admin/content-studio', label: 'Content studio', color: 'border-violet-600 text-violet-900 dark:text-violet-200', selected: 'bg-violet-50 dark:bg-violet-950' },
   { href: '/admin/crm-sync', label: 'CRM sync & matching', color: 'border-sky-600 text-sky-900 dark:text-sky-200', selected: 'bg-sky-50 dark:bg-sky-950' },
   { href: '/admin/live-calls', label: 'Live calls', color: 'border-zinc-600 text-zinc-900 dark:text-zinc-200', selected: 'bg-zinc-50 dark:bg-zinc-950' },
+  { href: '/admin/teams', label: 'Team dashboards', color: 'border-indigo-600 text-indigo-900 dark:text-indigo-200', selected: 'bg-indigo-50 dark:bg-indigo-950' },
   { href: '/admin/leads', label: 'Lead pipeline', color: 'border-orange-600 text-orange-900 dark:text-orange-200', selected: 'bg-orange-50 dark:bg-orange-950' },
 ] as const
 
