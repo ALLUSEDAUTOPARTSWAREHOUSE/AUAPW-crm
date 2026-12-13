@@ -14,6 +14,7 @@ const GROUPS = [
     { href: '/admin/dashboard', label: 'Control center', icon: LayoutDashboard },
     { href: '/admin/activity', label: 'Team activity & outcomes', icon: Activity },
     { href: '/admin/work-routing', label: 'Availability & assignments', icon: Users },
+    { href: '/admin/connections', label: 'Connections & controls', icon: Settings },
   ] },
   { title: 'Intelligence', links: [
     { href: '/admin/analytics', label: 'Analytics', icon: ChartNoAxesCombined },
