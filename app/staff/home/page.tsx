@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { getStaffSession, staffHome } from "@/lib/staff-auth"
 import { describeStaffAccess, hasAssignmentCounts, readAssignedCounts, readWorkFacts, staffLinks } from "@/lib/staff-overview"
 import { buildWorkPlan } from "@/lib/next-work-policy"
+import { ReadAloud } from "@/components/staff/read-aloud"
 
 export const dynamic = "force-dynamic"
 export const metadata = { title: "My work | AUAPW", robots: { index: false } }
@@ -31,6 +32,7 @@ export default async function StaffHomePage() {
       </section> : null}
       {showCounts && !counts ? <p className="text-sm text-muted-foreground">Your counts are unavailable right now. Your workspace still works.</p> : null}
       {plan ? <section aria-label="Summary and next work" className="space-y-4 rounded-lg border border-border p-4">
+        <ReadAloud text={[...plan.summary, "Suggested next work.", ...plan.next.map(step => step.text)].join(". ")} />
         <div><h2 className="font-semibold">Your summary</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{plan.summary.map(line => <li key={line}>{line}</li>)}</ul></div>
         <div><h2 className="font-semibold">Suggested next work</h2><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{plan.next.map(step => <li key={step.text}>{step.href ? <Link href={step.href} className="text-primary hover:underline">{step.text}</Link> : step.text}</li>)}</ol></div>
       </section> : null}
